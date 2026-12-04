@@ -1,6 +1,6 @@
 # ATLAS Command Center by JUST AI
 
-A private, bilingual PAPER operations app that combines both Atlas Command Center decks. It contains a 3D Tiger dashboard, an ATLAS Intelligence Council training tracker with historical PAPER evaluations, a server-side paper Risk Governor and decision log, an MT5 DEMO bridge view, and ATLAS AI with per-user history, memory notes and dated follow-ups. The application has no broker order route.
+A private, bilingual PAPER operations app that combines both Atlas Command Center decks. It contains a 3D Tiger dashboard, a five-seat deterministic ATLAS CORE council and training tracker with historical PAPER evaluations, a server-side paper Risk Governor and decision log, an MT5 DEMO bridge view, and ATLAS AI with per-user history, memory notes and dated follow-ups. The application has no broker order route.
 
 ## Start in Ubuntu
 
@@ -24,6 +24,47 @@ values ('atlas', 'AUTH-USER-UUID', 'owner');
 ```
 
 Set `SUPABASE_URL` to the HTTPS project origin without `/rest/v1`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` in server configuration. Workspace IDs are entered at sign-in. `viewer` members can read dashboard data and use their own assistant, while `owner` members can also change PAPER governance state. The bridge token is scoped to `ATLAS_WORKSPACE` for this deployment. Use a separate deployment or secret boundary for each additional bridge tenant. Session cookies expire after four hours. Rotate the session secret if existing sessions must be invalidated immediately.
+
+## Start ATLAS CORE (PAPER replay only)
+
+Open the Council tab as a workspace owner. Upload
+`examples/synthetic-paper-replay.json` for a local smoke test. It contains
+fabricated bars, not price history or evidence of trading performance. The
+five seats report market regime, volatility-scaled momentum, breakout setup,
+risk governance, and a separate data audit. A direction requires at least
+two of the three directional ballots, with neither oversight seat vetoing.
+Viewers can inspect results. `GET /api/core` exposes authenticated status
+and `POST /api/core/replay` records one authenticated owner replay. The most
+recent 20 results are saved in the workspace. It does not place orders or
+re-enable a paused risk governor. These are deterministic agents; no LLM
+or trained model is required or silently promoted.
+
+Replay uses up to 100 completed UTC bars, without fabricated gaps or
+price corrections. ATLAS CORE can sort bars and remove exact duplicates.
+It abstains on conflicting bars, market-data gaps, open bars or invalid
+risk evidence; it cannot rewrite risk policy or alter source data.
+Replay input timestamps must be bar-open times. The scenario date is the
+UTC date on which the last bar closed. Supported intervals: 1m, 5m, 15m,
+1h, and 1d. Use a contiguous segment, never fill gaps to force a result.
+
+### cTrader Demo monitoring
+
+Set `ATLAS_CTRADER_CLIENT_ID`, `ATLAS_CTRADER_CLIENT_SECRET`,
+`ATLAS_CTRADER_ACCESS_TOKEN`, and `ATLAS_CTRADER_DEMO_LOGIN` using the
+server's secrets/configuration store. The OAuth grant must be read-only
+(`SCOPE_VIEW`). The monitor uses only the [cTrader demo JSON endpoint](https://help.ctrader.com/open-api/proxies-endpoints/).
+It verifies app authorization, the exact non-live account, and account
+authorization. It sends no orders and does not fetch a quote feed.
+An unconfigured or stale connection is shown as unverified. Only transient
+transport failures get one immediate retry, followed by backoff; auth
+rejection never triggers an immediate retry. Run a single monitor process
+per workspace. Real credentials are not exercised by repository tests.
+
+The existing Supabase workspace tables can persist current CORE state
+without a separate table or another migration if already provisioned.
+For a new test/deploy, run the existing migration against the approved
+project only. The cTrader monitor writes only private, sanitized demo
+connection status, not access keys.
 
 ## Connect the Windows bridge
 

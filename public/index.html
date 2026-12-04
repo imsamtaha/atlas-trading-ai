@@ -67,7 +67,13 @@
         </section>
         <section id="council" class="view" hidden>
           <div class="section-heading page-title"><div><p class="eyebrow" data-i="evaluationLabel">أبحاث دون اتصال</p><h1 data-i="council">مجلس ATLAS للذكاء الاصطناعي</h1><p data-i="councilDescription">تابع تقارير جلسات scikit-learn للأبحاث خارج بيئة التنفيذ.</p></div></div>
-          <div class="plate panel"><h2>ATLAS CORE · FIVE COUNCIL</h2><p id="core-state" role="status"></p></div><div id="core-agents" class="agent-grid"></div>
+          <div class="plate panel"><h2>ATLAS CORE · FIVE COUNCIL</h2><p id="core-state" role="status"></p>
+            <p id="core-bridge"></p>
+            <form id="core-replay" hidden>
+              <label><span data-i="coreReplayFile">PAPER replay JSON</span> <input name="replay" type="file" accept=".json,application/json" required></label>
+              <button type="submit" class="primary" data-i="coreReplayRun">Run replay</button>
+              <p id="core-feedback" role="status"></p>
+            </form></div><div id="core-agents" class="agent-grid"></div>
           <form id="training-import" class="plate panel" hidden>
             <label><span data-i="trainingFile">تقرير التدريب JSON</span><input type="file" name="report" accept=".json,application/json" required></label>
             <button type="submit" class="primary" data-i="importReport">استورد التقرير</button>

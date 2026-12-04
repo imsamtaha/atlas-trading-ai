@@ -2,6 +2,7 @@
 
 const lang = {
   ar: {
+    coreReplayFile: 'ملف إعادة اختبار PAPER بصيغة JSON', coreReplayRun: 'شغّل الاختبار', coreWait: 'بانتظار إعادة اختبار موثّقة', coreDemo: 'اتصال cTrader التجريبي', coreLocked: 'التداول الحقيقي معطّل', coreRunError: 'تعذّر تشغيل إعادة الاختبار. تحقّق من ملف JSON.', coreRunSaved: 'تم حفظ إعادة الاختبار.',
     trainingSessions: 'جلسات التدريب', trainingFile: 'تقرير التدريب JSON', importReport: 'استورد التقرير',
     trainingStatus: 'الحالة', oosAccuracy: 'الدقّة خارج العيّنة', baseline: 'خط الأساس', stability: 'الاستقرار',
     calibration: 'خطأ المعايرة', modelVersion: 'إصدار النموذج', SHADOW_REVIEW: 'بانتظار مراجعة STC-04 وSTC-09',
@@ -38,6 +39,7 @@ const lang = {
     login_required: 'انتهت الجلسة. سجّل دخولك من جديد.', owner_required: 'العملية تتطلّب صلاحية المالك.',
   },
   en: {
+    coreReplayFile: 'PAPER replay JSON', coreReplayRun: 'Run replay', coreWait: 'Awaiting verified replay', coreDemo: 'cTrader demo connection', coreLocked: 'Live trading disabled', coreRunError: 'Could not run replay. Check the JSON file.', coreRunSaved: 'Replay recorded.',
     trainingSessions: 'Training sessions', trainingFile: 'JSON training report', importReport: 'Import report',
     trainingStatus: 'Status', oosAccuracy: 'Out-of-sample accuracy', baseline: 'Majority baseline', stability: 'Stability',
     calibration: 'Calibration error', modelVersion: 'Model version', SHADOW_REVIEW: 'Pending STC-04 and STC-09 review',
@@ -115,7 +117,6 @@ const numeric = value => '<bdi class="numeric">' + esc(value) + '</bdi>';
 const dateLabel = (value, includeYear = false) => new Intl.DateTimeFormat(locale === 'ar' ? 'ar-LB' : 'en-GB', {
   ...(includeYear ? { year: 'numeric' } : {}), month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Beirut',
 }).format(new Date(value));
-const symbols = { web3: '⌘', gold: '◆', forex: '≋' };
 const reasons = { drawdown: 'reasonDrawdown', leverage: 'reasonLeverage', rewardRisk: 'reasonRatio', paused: 'reasonPaused' };
 const decisionColor = { PASS: 'green', VETO: 'danger', PAUSED: 'amber', RESUMED: 'green' };
 const agentName = agent => locale === 'ar' ? agent.ar : agent.name;
@@ -166,17 +167,19 @@ function render() {
     metric('trainingStatus', latest ? t(latest.status) : '—'),
     metric('riskGovernor', governor, t('paperOnly')),
   ].join('');
-  $('agents').innerHTML = evaluation.agents.map(a => '<article class="plate agent"><div class="agent-head">' +
-    '<span class="agent-icon" aria-hidden="true">' + symbols[a.id] + '</span><h3>' + esc(agentName(a)) + '</h3></div>' +
-    '<div class="agent-output"><strong>' + showValue(a.after, pct) + '</strong><small>' + esc(t('after')) + '</small></div>' +
-    (a.after == null ? '' : '<meter min="0" max="100" value="' + a.after + '" aria-label="' + esc(t('after')) + '"></meter>') +
-    '<dl><div><dt>' + esc(t('factor')) + '</dt><dd>' + showValue(a.factor, factor) + '</dd></div>' +
-    '<div><dt>' + esc(t('trades')) + '</dt><dd>' + showValue(a.trades) + '</dd></div></dl></article>').join('');
-  const coreRoles = [["ATLAS-01","Market Intelligence","ذكاء السوق"],["ATLAS-02","Quantitative Analyst","التحليل الكمي"],["ATLAS-03","Strategy Architect","هندسة الاستراتيجية"],["ATLAS-04","Risk Guardian","حارس المخاطر"],["ATLAS-05","Independent Auditor","المدقق المستقل"]];
-  const coreCards = coreRoles.map(([id,en,ar]) => '<article class="plate agent"><div class="agent-head"><span class="agent-icon">◇</span><h3>'+esc(locale === 'ar' ? ar : en)+'</h3></div><bdi>'+esc(id)+'</bdi><p>'+esc(locale === 'ar' ? 'بانتظار تشغيل موثّق' : 'Awaiting verified run')+'</p></article>').join('');
+  const core = dashboard.core;
+  const coreCards = (core?.roles ?? []).map(role => {
+    const seat = core?.lastRun?.members.find(m=>m.id===role.id);
+    return '<article class="plate agent"><div class="agent-head"><span class="agent-icon">◇</span><h3>'
+      +esc(locale==='ar'?role.ar:role.en)+'</h3></div><bdi>'+esc(role.id)
+      +'</bdi><p>'+esc(seat ? seat.vote+' · '+seat.code : t('coreWait'))+'</p></article>';
+  }).join('');
   $('agents').innerHTML = coreCards;
   $('core-agents').innerHTML = coreCards;
-  $('core-state').textContent = locale === 'ar' ? 'الإشراف: غير متصل بمحرك الوكلاء · التداول الحقيقي معطّل' : 'Supervisor: runtime not connected · live orders disabled';
+  const replay = core?.lastRun;
+  $('core-state').textContent = (replay ? ['PAPER REPLAY',replay.decision,dateLabel(replay.ranAt,true),...replay.corrections,...replay.reasons].join(' · ') : t('coreWait'))+' · '+t('coreLocked');
+  $('core-bridge').textContent = t('coreDemo')+': '+(core?.cTraderDemoStatus ?? 'UNVERIFIED')+(core?.cTraderDemoReason?' · '+core.cTraderDemoReason:'');
+  $('core-replay').hidden = session.role !== 'owner';
   $('training-import').hidden = session.role !== 'owner';
   $('training-feedback').textContent = trainingFeedback ? t(trainingFeedback) : '';
   $('training-sessions').innerHTML = trainingSessions.length ? trainingSessions.map(run => '<tr><td>' +
@@ -408,6 +411,24 @@ $('language').addEventListener('click', () => {
   locale = locale === 'ar' ? 'en' : 'ar';
   localStorage.setItem('atlas-language', locale);
   translate();
+});
+$('core-replay').addEventListener('submit', async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const button = form.querySelector('button');
+  if (button.disabled) return;
+  button.disabled = true;
+  try {
+    const file = form.elements.replay.files[0];
+    if (!file || file.size>32*1024) throw new Error('invalid replay');
+    const body = JSON.parse(await file.text());
+    await api('/api/core/replay',{method:'POST',body});
+    dashboard = await api('/api/dashboard');
+    render();
+    form.reset();
+    $('core-feedback').textContent = t('coreRunSaved');
+  } catch { $('core-feedback').textContent = t('coreRunError'); }
+  finally { button.disabled = false; }
 });
 $('training-import').addEventListener('submit', async event => {
   event.preventDefault();

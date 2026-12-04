@@ -5,6 +5,8 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { personalState, updateAssistant } from './assistant.mjs';
+import { coreStatus, runCouncil } from './core.mjs';
+import { cTraderConfig, startDemoMonitor } from './ctrader-demo.mjs';
 import { createAuth, safeEqual, workspacePattern } from './auth.mjs';
 import { bridgeStatus, evaluateScenario, evaluation, limits, normalizeScenario, normalizeTelemetry } from './domain.mjs';
 import { normalizeCouncilReport } from '../public/council-report.mjs';
@@ -25,15 +27,15 @@ function fail(status, code) {
   return Object.assign(new Error(code), { status });
 }
 
-async function readJson(request) {
+async function readJson(request, bodyLimit = maxBody) {
   if (request.headers['sec-fetch-site'] === 'cross-site') throw fail(403, 'cross_site');
   if (request.headers['content-type']?.split(';')[0].trim() !== 'application/json') throw fail(415, 'json_required');
-  if (Number(request.headers['content-length']) > maxBody) throw fail(413, 'payload_too_large');
+  if (Number(request.headers['content-length']) > bodyLimit) throw fail(413, 'payload_too_large');
   let size = 0;
   const chunks = [];
   for await (const chunk of request) {
     size += chunk.length;
-    if (size > maxBody) throw fail(413, 'payload_too_large');
+    if (size > bodyLimit) throw fail(413, 'payload_too_large');
     chunks.push(chunk);
   }
   try {
@@ -138,10 +140,26 @@ export function createApp(config, store) {
         });
         return json(response, result.duplicate ? 200 : 201, result);
       }
-      if (!['/api/dashboard', '/api/risk/evaluate', '/api/risk/resume', '/api/assistant'].includes(pathname)) throw fail(404, 'not_found');
+      if (!['/api/dashboard', '/api/risk/evaluate', '/api/risk/resume', '/api/assistant', '/api/core', '/api/core/replay'].includes(pathname)) throw fail(404, 'not_found');
       const user = auth.session(request);
       if (!user) throw fail(401, 'login_required');
 
+      if (pathname === '/api/core') {
+        if (method !== 'GET') throw fail(405, 'method_not_allowed');
+        const { payload } = await store.read(user.workspace);
+        return json(response, 200, coreStatus(payload));
+      }
+      if (pathname === '/api/core/replay') {
+        if (method !== 'POST') throw fail(405, 'method_not_allowed');
+        if (user.role !== 'owner') throw fail(403, 'owner_required');
+        const replay = await readJson(request, 32 * 1024);
+        const snapshotAt = Date.now();
+        const result = await mutate(store, user.workspace, state => {
+          const value = runCouncil(replay, state, snapshotAt);
+          return { next: { ...state, councilRuns: [value, ...(state.councilRuns ?? [])].slice(0, 20) }, value };
+        });
+        return json(response, 201, result);
+      }
       if (pathname === '/api/assistant') {
         const mode = config.ai ? 'claude' : 'local';
         if (method === 'GET') {
@@ -157,7 +175,7 @@ export function createApp(config, store) {
         const { bridge, paused, audit } = payload;
         return json(response, 200, {
           bridge, paused, audit, evaluation, limits, trainingSessions: payload.trainingSessions ?? [],
-          bridgeStatus: bridgeStatus(payload.bridge), storage: config.supabase ? 'Supabase' : 'SQLite',
+          core: coreStatus(payload), bridgeStatus: bridgeStatus(payload.bridge), storage: config.supabase ? 'Supabase' : 'SQLite',
         });
       }
       if (method !== 'POST' || pathname === '/api/dashboard') throw fail(405, 'method_not_allowed');
@@ -232,11 +250,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     demo: { type: 'boolean' }, host: { type: 'string' }, port: { type: 'string' }, strictPort: { type: 'boolean' },
   } }).values;
   const config = configFromEnv(!!args.demo);
+  const ctrader = args.demo ? null : cTraderConfig(process.env);
   const dbPath = config.demo ? '.atlas/demo.db' : process.env.ATLAS_DB_PATH || '.atlas/command-center.db';
   const store = config.supabase ? supabaseStore(config.supabase) : sqliteStore(dbPath);
   const server = createApp(config, store);
   const host = args.host || process.env.HOST || '127.0.0.1';
   const port = Number(args.port || process.env.PORT || 3000);
+  const stopMonitor = startDemoMonitor(ctrader, snapshot =>
+    mutate(store, config.workspace, state => ({next:{...state,ctraderDemo:snapshot},value:null})));
+  server.once('close',stopMonitor);
   server.listen(port, host, () => {
     console.log(`ATLAS ${config.demo ? 'isolated demo' : 'private workspace'} on http://${host}:${server.address().port}`);
   });
