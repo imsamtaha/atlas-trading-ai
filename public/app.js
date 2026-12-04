@@ -2,6 +2,7 @@
 
 const lang = {
   ar: {
+    coreProvider: 'مزود الحساب التجريبي', coreMt5: 'FxPro MT5 تجريبي', coreCt: 'cTrader تجريبي', coreProviderSave: 'احفظ المزود', coreProviderSaved: 'تم حفظ المزود التجريبي.', coreNeedJournal: 'التدريب يتطلب سجلاً ورقياً مكتمل النتائج.', coreNeedConnect: 'يلزم التحقق من اتصال الحساب التجريبي.',
     coreReplayFile: 'ملف إعادة اختبار PAPER بصيغة JSON', coreReplayRun: 'شغّل الاختبار', coreWait: 'بانتظار إعادة اختبار موثّقة', coreDemo: 'اتصال cTrader التجريبي', coreLocked: 'التداول الحقيقي معطّل', coreRunError: 'تعذّر تشغيل إعادة الاختبار. تحقّق من ملف JSON.', coreRunSaved: 'تم حفظ إعادة الاختبار.',
     trainingSessions: 'جلسات التدريب', trainingFile: 'تقرير التدريب JSON', importReport: 'استورد التقرير',
     trainingStatus: 'الحالة', oosAccuracy: 'الدقّة خارج العيّنة', baseline: 'خط الأساس', stability: 'الاستقرار',
@@ -39,6 +40,7 @@ const lang = {
     login_required: 'انتهت الجلسة. سجّل دخولك من جديد.', owner_required: 'العملية تتطلّب صلاحية المالك.',
   },
   en: {
+    coreProvider: 'Demo provider', coreMt5: 'FxPro MT5 Demo', coreCt: 'cTrader Demo', coreProviderSave: 'Save provider', coreProviderSaved: 'Demo provider saved.', coreNeedJournal: 'Training requires a settled PAPER journal.', coreNeedConnect: 'A verified demo connection is required.',
     coreReplayFile: 'PAPER replay JSON', coreReplayRun: 'Run replay', coreWait: 'Awaiting verified replay', coreDemo: 'cTrader demo connection', coreLocked: 'Live trading disabled', coreRunError: 'Could not run replay. Check the JSON file.', coreRunSaved: 'Replay recorded.',
     trainingSessions: 'Training sessions', trainingFile: 'JSON training report', importReport: 'Import report',
     trainingStatus: 'Status', oosAccuracy: 'Out-of-sample accuracy', baseline: 'Majority baseline', stability: 'Stability',
@@ -178,7 +180,17 @@ function render() {
   $('core-agents').innerHTML = coreCards;
   const replay = core?.lastRun;
   $('core-state').textContent = (replay ? ['PAPER REPLAY',replay.decision,dateLabel(replay.ranAt,true),...replay.corrections,...replay.reasons].join(' · ') : t('coreWait'))+' · '+t('coreLocked');
-  $('core-bridge').textContent = t('coreDemo')+': '+(core?.cTraderDemoStatus ?? 'UNVERIFIED')+(core?.cTraderDemoReason?' · '+core.cTraderDemoReason:'');
+  const provider = core?.demoProviders;
+  const mt5 = provider?.options.mt5_fxpro_demo;
+  const ct = provider?.options.ctrader_demo;
+  $('core-bridge').textContent = t('coreMt5')+': '+(mt5?.status ?? 'NOT_CONFIGURED')+(mt5?.loginMasked?' '+mt5.loginMasked:'')
+    +' · '+t('coreCt')+': '+(ct?.status ?? 'UNVERIFIED');
+  const select = $('core-provider');
+  if (select.dataset.dirty !== 'true') select.value = provider?.selected ?? 'mt5_fxpro_demo';
+  select.disabled = session.role !== 'owner';
+  $('core-provider-save').hidden = session.role !== 'owner';
+  $('core-training-readiness').textContent = provider?.trainingPrerequisite === 'SETTLED_PAPER_JOURNAL_REQUIRED'
+    ? t('coreNeedJournal') : t('coreNeedConnect');
   $('core-replay').hidden = session.role !== 'owner';
   $('training-import').hidden = session.role !== 'owner';
   $('training-feedback').textContent = trainingFeedback ? t(trainingFeedback) : '';
@@ -411,6 +423,22 @@ $('language').addEventListener('click', () => {
   locale = locale === 'ar' ? 'en' : 'ar';
   localStorage.setItem('atlas-language', locale);
   translate();
+});
+$('core-provider').addEventListener('change', event => {event.target.dataset.dirty = 'true';});
+$('core-provider-form').addEventListener('submit', async event => {
+  event.preventDefault();
+  const select = $('core-provider');
+  const submit = $('core-provider-save');
+  if (submit.disabled || select.disabled) return;
+  submit.disabled = true;
+  select.disabled = true;
+  try {
+    await api('/api/core/demo-provider',{method:'POST',body:{provider:select.value}});
+    delete select.dataset.dirty;
+    await refresh();
+    $('core-provider-feedback').textContent = t('coreProviderSaved');
+  } catch (error) { $('core-provider-feedback').textContent = t(error.message); }
+  finally { submit.disabled=false; select.disabled=session.role!=='owner'; }
 });
 $('core-replay').addEventListener('submit', async event => {
   event.preventDefault();

@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { personalState, updateAssistant } from './assistant.mjs';
 import { coreStatus, runCouncil } from './core.mjs';
+import { demoProviders, expectedMt5Account, mt5AccountTag, providerStatus } from './demo-providers.mjs';
 import { cTraderConfig, startDemoMonitor } from './ctrader-demo.mjs';
 import { createAuth, safeEqual, workspacePattern } from './auth.mjs';
 import { bridgeStatus, evaluateScenario, evaluation, limits, normalizeScenario, normalizeTelemetry } from './domain.mjs';
@@ -108,11 +109,25 @@ export function createApp(config, store) {
         if (!config.bridgeToken || !safeEqual(request.headers.authorization, `Bearer ${config.bridgeToken}`)) {
           throw fail(401, 'bridge_auth');
         }
-        const incoming = normalizeTelemetry(await readJson(request));
+        const heartbeat = await readJson(request);
+        const incoming = normalizeTelemetry(heartbeat);
         if (!incoming) throw fail(422, 'demo_telemetry_required');
+        if (config.mt5DemoLogin) {
+          if (!safeEqual(String(heartbeat.accountLogin ?? ''), config.mt5DemoLogin) ||
+              heartbeat.provider !== 'FXPRO_MT5' || heartbeat.tradeAllowed !== false ||
+              typeof heartbeat.brokerCompany !== 'string' || heartbeat.brokerCompany.length > 120 ||
+              !/\bfxpro\b/i.test(heartbeat.brokerCompany) || heartbeat.terminalTradeAllowed !== false) {
+            throw fail(422, 'verified_fxpro_demo_required');
+          }
+          incoming.source = 'FXPRO_MT5_INVESTOR';
+          incoming.accountTag = mt5AccountTag(config.mt5DemoLogin);
+        }
         const result = await mutate(store, config.workspace, state => {
           if (state.bridge && Date.parse(incoming.observedAt) <= Date.parse(state.bridge.observedAt)) {
-            return { value: { duplicate: true } };
+            if (state.bridge.source === incoming.source && state.bridge.accountTag === incoming.accountTag)
+              return { value: { duplicate: true } };
+            if (Date.parse(state.bridge.observedAt) > Date.parse(incoming.observedAt))
+              return { value: { duplicate: true } };
           }
           return { next: { ...state, bridge: incoming }, value: { duplicate: false } };
         });
@@ -140,14 +155,24 @@ export function createApp(config, store) {
         });
         return json(response, result.duplicate ? 200 : 201, result);
       }
-      if (!['/api/dashboard', '/api/risk/evaluate', '/api/risk/resume', '/api/assistant', '/api/core', '/api/core/replay'].includes(pathname)) throw fail(404, 'not_found');
+      if (!['/api/dashboard', '/api/risk/evaluate', '/api/risk/resume', '/api/assistant', '/api/core', '/api/core/demo-provider', '/api/core/replay'].includes(pathname)) throw fail(404, 'not_found');
       const user = auth.session(request);
       if (!user) throw fail(401, 'login_required');
 
       if (pathname === '/api/core') {
         if (method !== 'GET') throw fail(405, 'method_not_allowed');
         const { payload } = await store.read(user.workspace);
-        return json(response, 200, coreStatus(payload));
+        return json(response, 200, { ...coreStatus(payload), demoProviders: providerStatus(payload, config.mt5DemoLogin) });
+      }
+      if (pathname === '/api/core/demo-provider') {
+        if (method !== 'POST') throw fail(405, 'method_not_allowed');
+        if (user.role !== 'owner') throw fail(403, 'owner_required');
+        const { provider } = await readJson(request);
+        if (!demoProviders.includes(provider)) throw fail(422, 'demo_provider_required');
+        const selected = await mutate(store, user.workspace, state => ({
+          next: {...state, demoProvider: provider}, value: provider,
+        }));
+        return json(response, 200, {selected,brokerOrders:false});
       }
       if (pathname === '/api/core/replay') {
         if (method !== 'POST') throw fail(405, 'method_not_allowed');
@@ -173,9 +198,11 @@ export function createApp(config, store) {
       if (method === 'GET' && pathname === '/api/dashboard') {
         const { payload } = await store.read(user.workspace);
         const { bridge, paused, audit } = payload;
+        const publicBridge = bridge ? {observedAt:bridge.observedAt,receivedAt:bridge.receivedAt,
+          positions:bridge.positions,source:bridge.source} : null;
         return json(response, 200, {
-          bridge, paused, audit, evaluation, limits, trainingSessions: payload.trainingSessions ?? [],
-          core: coreStatus(payload), bridgeStatus: bridgeStatus(payload.bridge), storage: config.supabase ? 'Supabase' : 'SQLite',
+          bridge: publicBridge, paused, audit, evaluation, limits, trainingSessions: payload.trainingSessions ?? [],
+          core: {...coreStatus(payload),demoProviders:providerStatus(payload,config.mt5DemoLogin)}, bridgeStatus: bridgeStatus(payload.bridge), storage: config.supabase ? 'Supabase' : 'SQLite',
         });
       }
       if (method !== 'POST' || pathname === '/api/dashboard') throw fail(405, 'method_not_allowed');
@@ -241,7 +268,7 @@ function configFromEnv(demo) {
   const model = process.env.ANTHROPIC_MODEL;
   if (aiEnabled && (!key || !model)) throw new Error('Set ANTHROPIC_API_KEY and ANTHROPIC_MODEL to enable Claude');
   const ai = aiEnabled ? { key, model } : undefined;
-  return { workspace, sessionSecret, ownerPassword, bridgeToken, trainingToken, demo, supabase, ai,
+  return { workspace, sessionSecret, ownerPassword, bridgeToken, trainingToken, demo, supabase, ai, mt5DemoLogin: demo ? null : expectedMt5Account(process.env.ATLAS_MT5_DEMO_LOGIN),
     secureCookie: !demo && process.env.ATLAS_SECURE_COOKIE !== 'false' };
 }
 

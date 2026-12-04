@@ -69,6 +69,16 @@
           <div class="section-heading page-title"><div><p class="eyebrow" data-i="evaluationLabel">أبحاث دون اتصال</p><h1 data-i="council">مجلس ATLAS للذكاء الاصطناعي</h1><p data-i="councilDescription">تابع تقارير جلسات scikit-learn للأبحاث خارج بيئة التنفيذ.</p></div></div>
           <div class="plate panel"><h2>ATLAS CORE · FIVE COUNCIL</h2><p id="core-state" role="status"></p>
             <p id="core-bridge"></p>
+            <form id="core-provider-form">
+              <label><span data-i="coreProvider">Demo provider</span>
+              <select id="core-provider" name="provider">
+                <option value="mt5_fxpro_demo" data-i="coreMt5">FxPro MT5 Demo</option>
+                <option value="ctrader_demo" data-i="coreCt">cTrader Demo</option>
+              </select></label>
+              <button id="core-provider-save" type="submit" class="primary" data-i="coreProviderSave">Save provider</button>
+              <p id="core-provider-feedback" role="status"></p>
+            </form>
+            <p id="core-training-readiness"></p>
             <form id="core-replay" hidden>
               <label><span data-i="coreReplayFile">PAPER replay JSON</span> <input name="replay" type="file" accept=".json,application/json" required></label>
               <button type="submit" class="primary" data-i="coreReplayRun">Run replay</button>

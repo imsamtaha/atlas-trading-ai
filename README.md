@@ -114,3 +114,33 @@ For open-ended model-generated answers, explicitly enable Claude with `ATLAS_AI_
 - The remaining historical agent evaluations are sourced from the two PDF decks. Missing metrics stay blank.
 - The server enforces a 0.70% auto-pause threshold, 1:20 weekend leverage cap and 1:3 to 1:4 reward-to-risk band on user-entered PAPER scenarios. Resume needs owner access and a manually reported value below the threshold. This app does not gate transactions in any separate runtime.
 - MT5 connection status comes only from a fresh authenticated demo heartbeat. Agent figures come from the supplied evaluation decks, whose source image also supplied the Tiger crop.
+
+## Select the demo provider and verify FxPro MT5
+
+On the Council tab, the owner can select **FxPro MT5 Demo** (default) or
+**cTrader Demo**. The choice is stored per workspace; it does not change or
+enable broker execution. Both connection statuses remain visible.
+
+Enter the expected numeric login as `ATLAS_MT5_DEMO_LOGIN` in the private
+ATLAS dashboard environment, never in source code. On the dedicated Windows
+MT5 terminal, log in using the FxPro **investor password** and exact demo
+server, turn off Algo Trading, and close any live terminal. This forwarder
+attaches to the already signed-in terminal and never receives the password.
+Install the official MetaTrader5 Python package on that host. Set the same
+`ATLAS_MT5_DEMO_LOGIN`, exact `ATLAS_MT5_DEMO_SERVER`, the
+`ATLAS_MT5_DEMO_TERMINAL_PATH`, the private HTTPS `ATLAS_COMMAND_ORIGIN`,
+and the workspace's `ATLAS_BRIDGE_TOKEN` in the forwarder's private process
+environment. Confirm the first authenticated heartbeat:
+
+```powershell
+python bridge/mt5_investor_forwarder.py --once
+```
+
+Run without `--once` for continued monitoring. The destination rejects
+legacy heartbeat envelopes when an expected login is configured, and won't
+show the selected FxPro account as connected without a fresh, exact-match
+investor heartbeat. Only a masked login is displayed. A connected broker
+account does not supply a settled ATLAS PAPER journal, does not start model
+training, and does not authorize orders. Upload authentic settled PAPER
+research records to the separate private training job, not broker account
+history or the sample replay fixture.
