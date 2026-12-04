@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080e16">
+  <title>ATLAS Command Center · JUST AI</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <section id="login-screen" class="login-screen" hidden>
+    <form id="login-form" class="plate login-card">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">A</span><div>ATLAS<small>JUST AI</small></div></div>
+      <h1 data-i="signIn">الدخول إلى مساحة العمل</h1>
+      <label><span data-i="workspace">مساحة العمل</span><input name="workspace" required autocomplete="off" dir="ltr"></label>
+      <label id="email-field" hidden><span data-i="email">البريد الإلكتروني</span><input name="email" type="email" autocomplete="username" dir="ltr"></label>
+      <label><span data-i="password">كلمة المرور</span><input name="password" type="password" required autocomplete="current-password"></label>
+      <button class="primary" data-i="signInButton" type="submit">دخول</button>
+      <p id="login-error" role="alert"></p>
+    </form>
+  </section>
+  <div id="app" class="shell" hidden>
+    <aside class="rail">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">A</span><div>ATLAS<small>JUST AI</small></div></div>
+      <nav aria-label="ATLAS">
+        <button class="nav-link active" data-page="overview" aria-current="page"><span aria-hidden="true">▦</span><span data-i="overview">نظرة عامة</span></button>
+        <button class="nav-link" data-page="council"><span aria-hidden="true">◇</span><span data-i="council">مجلس ATLAS للذكاء الاصطناعي</span></button>
+        <button class="nav-link" data-page="risk"><span aria-hidden="true">⬡</span><span data-i="risk">حوكمة المخاطر</span></button>
+        <button class="nav-link" data-page="assistant"><span aria-hidden="true">✦</span><span>ATLAS AI</span></button>
+        <button class="nav-link" data-page="bridge"><span aria-hidden="true">⌁</span><span data-i="bridge">اتصال MT5</span></button>
+      </nav>
+      <div class="rail-footer"><span class="led"></span><div><strong data-i="paperMode">وضع PAPER</strong><small data-i="executionOff">التداول الحقيقي معطّل</small></div></div>
+    </aside>
+    <div class="content">
+      <header class="bar">
+        <div class="crumb"><span data-i="workspace">مساحة العمل</span><bdi id="workspace-name">atlas</bdi></div>
+        <div class="actions">
+          <span id="demo-badge" class="chip amber" data-i="demo" hidden>معاينة معزولة</span>
+          <button class="ghost" id="refresh" type="button"><span aria-hidden="true">↻</span><span data-i="refresh">تحديث</span></button>
+          <button class="ghost" id="language" type="button">EN</button>
+          <button class="ghost" id="logout" type="button" data-i="logout" hidden>خروج</button>
+        </div>
+      </header>
+      <p class="notice" id="status-message" role="status" hidden></p>
+      <main>
+        <section id="overview" class="view">
+          <div class="hero">
+            <div class="hero-visual" aria-hidden="true"></div>
+            <div class="hero-copy">
+              <p class="eyebrow"><span></span> JUST AI · ATLAS INTELLIGENCE</p>
+              <h1 dir="ltr">ATLAS<span> COMMAND CENTER</span></h1>
+              <p class="hero-description" data-i="heroDescription">تابع أداء مجلس ATLAS للذكاء الاصطناعي واختبر قواعد المخاطر وراقب اتصال MT5 التجريبي.</p>
+              <div class="hero-actions">
+                <button class="primary" data-go="council" data-i="openCouncil">افتح مجلس ATLAS للذكاء الاصطناعي</button>
+                <button class="ghost hero-secondary" data-go="assistant">ATLAS AI</button>
+              </div>
+            </div>
+          </div>
+          <div class="summary" id="summary"></div>
+          <div class="section-heading">
+            <div><h2 data-i="council">مجلس ATLAS للذكاء الاصطناعي</h2><p data-i="evaluationNote">نتائج التقييم من الملفّين المرفقين</p></div>
+            <button class="ghost" data-go="council" data-i="compare">مقارنة الوكلاء</button>
+          </div>
+          <div id="agents" class="agent-grid"></div>
+          <footer data-i="footer">ATLAS Intelligence · JUST AI</footer>
+        </section>
+        <section id="council" class="view" hidden>
+          <div class="section-heading page-title"><div><p class="eyebrow" data-i="evaluationLabel">أبحاث دون اتصال</p><h1 data-i="council">مجلس ATLAS للذكاء الاصطناعي</h1><p data-i="councilDescription">تابع تقارير جلسات scikit-learn للأبحاث خارج بيئة التنفيذ.</p></div></div>
+          <div class="plate panel"><h2>ATLAS CORE · FIVE COUNCIL</h2><p id="core-state" role="status"></p></div><div id="core-agents" class="agent-grid"></div>
+          <form id="training-import" class="plate panel" hidden>
+            <label><span data-i="trainingFile">تقرير التدريب JSON</span><input type="file" name="report" accept=".json,application/json" required></label>
+            <button type="submit" class="primary" data-i="importReport">استورد التقرير</button>
+          </form>
+          <p id="training-feedback" role="status"></p>
+          <div class="plate table-scroll" tabindex="0"><table><thead><tr>
+            <th scope="col" data-i="time">الوقت</th><th scope="col" data-i="agent">الوكيل</th>
+            <th scope="col" data-i="trainingStatus">الحالة</th><th scope="col" data-i="oosAccuracy">الدقّة خارج العيّنة</th>
+            <th scope="col" data-i="baseline">خط الأساس</th><th scope="col" data-i="stability">الاستقرار</th>
+            <th scope="col" data-i="calibration">خطأ المعايرة</th><th scope="col" data-i="modelVersion">إصدار النموذج</th>
+          </tr></thead><tbody id="training-sessions"></tbody></table></div>
+          <div class="section-heading"><h2 data-i="evaluationNote">التقييم الورقي التاريخي</h2></div>
+          <div class="plate table-scroll" tabindex="0"><table><thead><tr>
+            <th scope="col" data-i="agent">الوكيل</th><th scope="col" data-i="trades">الصفقات</th><th scope="col" data-i="before">قبل التدريب</th><th scope="col" data-i="after">بعد التدريب</th><th scope="col" data-i="gain">التغيّر</th><th scope="col" data-i="factor">معامل الربح</th><th scope="col" data-i="drawdown">التراجع</th>
+          </tr></thead><tbody id="comparison"></tbody></table></div>
+          <div class="plate source-note"><h2 data-i="evidence">مصادر الأرقام</h2><p data-i="evidenceNote">القيم التاريخية المتاحة من ملفّي التقييم الورقي.</p><ul id="sources"></ul></div>
+        </section>
+        <section id="risk" class="view" hidden>
+          <div class="section-heading page-title"><div><p class="eyebrow" data-i="paperMode">وضع PAPER</p><h1 data-i="risk">حوكمة المخاطر</h1><p data-i="riskDescription">اختبر سيناريو تداول ورقي وسجّل قرار الحوكمة.</p></div><span id="gate-status" class="chip"></span></div>
+          <div id="limits" class="summary limits"></div>
+          <div class="risk-grid">
+            <form id="risk-form" class="plate panel">
+              <h2 data-i="scenario">اختبار سيناريو</h2>
+              <fieldset id="risk-fields">
+                <div class="form-grid">
+                  <label><span data-i="symbol">الرمز</span><input name="symbol" value="XAUUSD" maxlength="18" required dir="ltr"></label>
+                  <label><span data-i="date">التاريخ UTC</span><input name="date" type="date" required dir="ltr"></label>
+                  <label><span data-i="drawdown">التراجع</span><input name="drawdown" type="number" min="0" max="100" step="0.01" value="0.30" required dir="ltr"></label>
+                  <label><span data-i="leverage">الرافعة</span><input name="leverage" type="number" min="1" max="1000" step="any" value="10" required dir="ltr"></label>
+                  <label><span data-i="ratio">العائد إلى المخاطرة</span><input name="rewardRisk" type="number" min="0.01" max="100" step="0.01" value="3.50" required dir="ltr"></label>
+                </div>
+                <button type="submit" class="primary" data-i="runRisk">قيّم السيناريو</button>
+                <button type="button" id="resume" class="ghost" data-i="resume" hidden>استئناف PAPER</button>
+              </fieldset>
+              <p id="risk-result" role="status" hidden></p>
+            </form>
+            <div class="plate panel"><h2 data-i="roles">أدوار الحوكمة</h2><dl class="roles">
+              <div><dt data-i="execution">مسؤول التنفيذ</dt><dd data-i="executionDetail">يقدّم السيناريو الورقي للتقييم.</dd></div>
+              <div><dt data-i="governor">حاكم المخاطر</dt><dd data-i="governorDetail">يطبّق الحدود ويوقف PAPER عند عتبة التراجع.</dd></div>
+              <div><dt data-i="analyst">محلّل السيولة</dt><dd data-i="analystDetail">يراجع سياق السيولة والتقلّب.</dd></div>
+            </dl></div>
+          </div>
+          <div class="section-heading"><h2 data-i="audit">سجل القرارات</h2><select id="audit-filter" aria-label="Decision">
+            <option value="all" data-i="all">الكل</option><option value="PASS" data-i="PASS">اجتاز</option><option value="VETO" data-i="VETO">مرفوض</option><option value="PAUSED" data-i="PAUSED">متوقّف</option><option value="RESUMED" data-i="RESUMED">استؤنف</option>
+          </select></div>
+          <div class="plate table-scroll" tabindex="0"><table><thead><tr>
+            <th scope="col" data-i="time">الوقت</th><th scope="col" data-i="symbol">الرمز</th><th scope="col" data-i="decision">القرار</th><th scope="col" data-i="drawdown">التراجع</th><th scope="col" data-i="reasons">السبب</th>
+          </tr></thead><tbody id="audit-rows"></tbody></table></div>
+        </section>
+        <section id="assistant" class="view" hidden>
+          <div class="section-heading page-title"><div><p class="eyebrow">JUST AI</p><h1>ATLAS AI</h1><p data-i="assistantDesc">اسأل عن حالة المنصّة واحفظ ملاحظاتك ومتابعاتك.</p></div><span id="ai-mode" class="chip"></span></div>
+          <div class="assistant-grid">
+            <div class="plate panel chat-panel">
+              <div class="panel-header"><h2 data-i="dialogue">المحادثة</h2><button class="ghost" type="button" id="clear-chat" data-i="clearChat">مسح المحادثة</button></div>
+              <p id="ai-privacy"></p>
+              <div id="ai-commands" class="ai-commands">
+                <button class="ghost" data-topic="briefing" data-i="readiness">موجز الجاهزية</button>
+                <button class="ghost" data-topic="council" data-i="compare">مقارنة الوكلاء</button>
+                <button class="ghost" data-topic="risk" data-i="explainVeto">اشرح قرار المخاطر</button>
+                <button class="ghost" data-topic="bridge" data-i="bridgeHealth">حالة الاتصال</button>
+              </div>
+              <div id="messages" class="messages" aria-live="polite"></div>
+              <form id="ask-form" class="inline-form"><input name="question" maxlength="750" required data-placeholder="question" aria-label="ATLAS AI"><button class="primary" data-i="send" type="submit">إرسال</button></form>
+              <p id="assistant-error" role="alert" hidden></p>
+            </div>
+            <div class="assistant-side">
+              <div class="plate panel">
+                <h2 data-i="memory">الذاكرة</h2>
+                <form id="note-form" class="inline-form"><input name="text" maxlength="320" required data-placeholder="note" aria-label="Memory note"><button class="ghost" data-i="save" type="submit">حفظ</button></form>
+                <ul id="notes" class="item-list"></ul>
+              </div>
+              <div class="plate panel">
+                <h2 data-i="followups">المتابعات</h2>
+                <form id="followup-form" class="followup-form">
+                  <input name="title" maxlength="160" required data-placeholder="followup" aria-label="Follow-up">
+                  <label><span data-i="due">تاريخ الاستحقاق</span><input name="due" type="date" dir="ltr"></label>
+                  <button class="ghost" data-i="add" type="submit">إضافة</button>
+                </form>
+                <ul id="followups" class="item-list"></ul>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section id="bridge" class="view" hidden>
+          <div class="section-heading page-title"><div><p class="eyebrow">MT5 DEMO</p><h1 data-i="bridge">اتصال MT5</h1><p data-i="bridgeDescription">بيانات تشغيل للقراءة فقط من جسر MT5 على Windows.</p></div><span id="bridge-status" class="chip"></span></div>
+          <div id="bridge-metrics" class="summary limits"></div>
+          <div class="plate panel"><h2 data-i="connectionPath">مسار الاتصال</h2>
+            <ol class="pipeline" dir="ltr"><li>MT5 DEMO</li><li>Windows Bridge</li><li>ATLAS API</li><li>Command Center</li></ol>
+            <p id="bridge-explainer"></p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+  <noscript>ATLAS Command Center requires JavaScript.</noscript>
+</body>
+</html>

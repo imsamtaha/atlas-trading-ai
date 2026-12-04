@@ -1,0 +1,4 @@
+.env
+.atlas/
+node_modules/
+__pycache__/
