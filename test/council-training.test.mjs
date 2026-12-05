@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { createApp } from '../src/server.mjs';
 import { createAuth } from '../src/auth.mjs';
@@ -56,4 +57,30 @@ test('imports offline scikit-learn reports once and scopes history to the worksp
   }]);
   assert.ok(!state.evaluation.agents.some(agent => agent.id === 'binance'));
   assert.deepEqual((await dashboard({ cookie: cookie('other', 'owner') })).trainingSessions, []);
+});
+
+test('shows synthetic quant evidence separately and serves the checked PDF to workspace members', async t => {
+  const store = sqliteStore(':memory:');
+  const server = createApp(config, store).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(async () => { server.close(); await once(server, 'close'); store.close(); });
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const auth = createAuth(config);
+  const cookie = auth.cookie({ workspace: 'atlas', role: 'viewer', actor: 'test-user' }).split(';')[0];
+  const state = await (await fetch(origin + '/api/dashboard', { headers: { cookie } })).json();
+  assert.deepEqual(state.trainingSessions, []);
+  assert.equal(state.quantResearch.source_kind, 'SYNTHETIC_OHLCV');
+  assert.equal(state.quantResearch.disposition, 'NO_SIGNAL');
+  assert.equal(state.quantResearch.best_classifier.accuracy, 0.512);
+  assert.equal(state.quantResearch.live_trading_enabled, false);
+
+  const pdfUrl = origin + state.quantResearch.pdfPath;
+  assert.equal((await fetch(pdfUrl)).status, 401);
+  assert.equal((await fetch(origin + '/research/ATLAS_scikit-learn_Report.pdf')).status, 404);
+  const pdf = await fetch(pdfUrl, { headers: { cookie } });
+  assert.equal(pdf.status, 200);
+  assert.equal(pdf.headers.get('content-type'), 'application/pdf');
+  assert.equal(pdf.headers.get('cache-control'), 'private, no-store');
+  const checksum = createHash('sha256').update(Buffer.from(await pdf.arrayBuffer())).digest('hex');
+  assert.equal(checksum, state.quantResearch.document_sha256);
 });

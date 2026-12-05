@@ -18,6 +18,10 @@ const staticFiles = new Map([
   ['/tiger.webp', ['tiger.webp', 'image/webp']],
 ]);
 const publicDirectory = new URL('../public/', import.meta.url);
+const quantResearch = JSON.parse(await readFile(
+  new URL('research/scikit-learn-2026-12-05.json', publicDirectory), 'utf8',
+));
+const quantPdfPath = '/api/council/research/scikit-learn-2026-12-05.pdf';
 const maxBody = 12 * 1024;
 const historyLimit = 250;
 
@@ -138,9 +142,21 @@ export function createApp(config, store) {
         });
         return json(response, result.duplicate ? 200 : 201, result);
       }
-      if (!['/api/dashboard', '/api/risk/evaluate', '/api/risk/resume', '/api/assistant'].includes(pathname)) throw fail(404, 'not_found');
+      if (!['/api/dashboard', '/api/risk/evaluate', '/api/risk/resume', '/api/assistant', quantPdfPath].includes(pathname)) throw fail(404, 'not_found');
       const user = auth.session(request);
       if (!user) throw fail(401, 'login_required');
+
+      if (pathname === quantPdfPath) {
+        if (method !== 'GET') throw fail(405, 'method_not_allowed');
+        const pdf = await readFile(new URL('research/ATLAS_scikit-learn_Report.pdf', publicDirectory));
+        response.writeHead(200, {
+          'content-type': 'application/pdf',
+          'cache-control': 'private, no-store',
+          'content-disposition': 'attachment; filename="ATLAS_scikit-learn_Report.pdf"',
+        });
+        response.end(pdf);
+        return;
+      }
 
       if (pathname === '/api/assistant') {
         const mode = config.ai ? 'claude' : 'local';
@@ -157,6 +173,7 @@ export function createApp(config, store) {
         const { bridge, paused, audit } = payload;
         return json(response, 200, {
           bridge, paused, audit, evaluation, limits, trainingSessions: payload.trainingSessions ?? [],
+          quantResearch: { ...quantResearch, pdfPath: quantPdfPath },
           bridgeStatus: bridgeStatus(payload.bridge), storage: config.supabase ? 'Supabase' : 'SQLite',
         });
       }
