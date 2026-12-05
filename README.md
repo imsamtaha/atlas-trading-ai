@@ -41,6 +41,12 @@ Supply both tokens through your environment or secret manager. Once the one-shot
 
 ## ATLAS Intelligence Council training
 
+The Council's quantitative signal study card shows the 5 December 2026
+synthetic OHLCV results and gives signed-in workspace members the
+[original PDF](public/research/ATLAS_scikit-learn_Report.pdf). The 51.2% holdout
+accuracy and 0.519 ROC-AUC are research figures. The card is separate from
+workspace training-session imports.
+
 Run a scikit-learn session from the [Trading-ai](https://github.com/imsamtaha/Trading-ai/blob/main/docs/council/INDEX.md#offline-mlflow-research) checkout with the training dependencies and an MLflow server that supports its model registry:
 
 ```bash

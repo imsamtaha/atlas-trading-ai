@@ -2,6 +2,9 @@
 
 const lang = {
   ar: {
+    quantTitle: 'دراسة الإشارات الكمية', quantSynthetic: 'بيانات مصطنعة للبحث',
+    quantConclusion: 'النتائج قريبة من مستوى الصدفة. بانتظار التحقّق على بيانات MT5 التجريبية.',
+    quantPdf: 'تنزيل تقرير PDF', quantAccuracy: 'أفضل دقّة خارج العيّنة', quantBars: 'عدد الشموع',
     trainingSessions: 'جلسات التدريب', trainingFile: 'تقرير التدريب JSON', importReport: 'استورد التقرير',
     trainingStatus: 'الحالة', oosAccuracy: 'الدقّة خارج العيّنة', baseline: 'خط الأساس', stability: 'الاستقرار',
     calibration: 'خطأ المعايرة', modelVersion: 'إصدار النموذج', SHADOW_REVIEW: 'بانتظار مراجعة STC-04 وSTC-09',
@@ -38,6 +41,9 @@ const lang = {
     login_required: 'انتهت الجلسة. سجّل دخولك من جديد.', owner_required: 'العملية تتطلّب صلاحية المالك.',
   },
   en: {
+    quantTitle: 'Quantitative signal study', quantSynthetic: 'Synthetic research data',
+    quantConclusion: 'Results were close to chance. Validation with MT5 demo candles is pending.',
+    quantPdf: 'Download PDF report', quantAccuracy: 'Best holdout accuracy', quantBars: 'Hourly candles',
     trainingSessions: 'Training sessions', trainingFile: 'JSON training report', importReport: 'Import report',
     trainingStatus: 'Status', oosAccuracy: 'Out-of-sample accuracy', baseline: 'Majority baseline', stability: 'Stability',
     calibration: 'Calibration error', modelVersion: 'Model version', SHADOW_REVIEW: 'Pending STC-04 and STC-09 review',
@@ -157,7 +163,7 @@ function renderDecision() {
 
 function render() {
   if (!dashboard) return;
-  const { evaluation, limits, bridge, bridgeStatus, paused, trainingSessions } = dashboard;
+  const { evaluation, limits, bridge, bridgeStatus, paused, trainingSessions, quantResearch } = dashboard;
   const latest = trainingSessions[0];
   const governor = t(paused ? 'governorPaused' : 'governorReady');
   $('summary').innerHTML = [
@@ -177,6 +183,16 @@ function render() {
   $('agents').innerHTML = coreCards;
   $('core-agents').innerHTML = coreCards;
   $('core-state').textContent = locale === 'ar' ? 'الإشراف: غير متصل بمحرك الوكلاء · التداول الحقيقي معطّل' : 'Supervisor: runtime not connected · live orders disabled';
+  $('quant-research').hidden = !quantResearch;
+  if (quantResearch) {
+    $('quant-date').textContent = quantResearch.report_date;
+    $('quant-metrics').innerHTML = [
+      metric('quantAccuracy', pct(quantResearch.best_classifier.accuracy * 100), quantResearch.best_classifier.model),
+      metric('ROC-AUC', quantResearch.best_classifier.roc_auc.toFixed(3)),
+      metric('quantBars', new Intl.NumberFormat(locale === 'ar' ? 'ar-LB' : 'en-GB').format(quantResearch.bars)),
+    ].join('');
+    $('quant-pdf').href = quantResearch.pdfPath;
+  }
   $('training-import').hidden = session.role !== 'owner';
   $('training-feedback').textContent = trainingFeedback ? t(trainingFeedback) : '';
   $('training-sessions').innerHTML = trainingSessions.length ? trainingSessions.map(run => '<tr><td>' +
